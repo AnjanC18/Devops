@@ -1,0 +1,43 @@
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: platform-namespaces-prod
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-prod
+  source:
+    repoURL: https://github.com/example-org/ansible-gitops-deployment.git
+    targetRevision: main
+    path: gitops/infrastructure/namespaces
+  destination:
+    server: https://kubernetes.default.svc
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: sample-web-prod
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform-prod
+  source:
+    repoURL: https://github.com/example-org/ansible-gitops-deployment.git
+    targetRevision: main
+    path: gitops/apps/sample-web/overlays/prod
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: sample-web-prod
+  syncPolicy:
+    syncOptions:
+      - CreateNamespace=true

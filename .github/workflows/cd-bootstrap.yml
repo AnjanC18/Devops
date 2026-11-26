@@ -1,0 +1,99 @@
+---
+name: CD - Ansible GitOps Bootstrap & Reconcile
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Target environment inventory"
+        required: true
+        type: choice
+        options:
+          - dev
+          - staging
+          - prod
+      playbook:
+        description: "Playbook to execute"
+        required: true
+        default: "site.yml"
+        type: choice
+        options:
+          - site.yml
+          - bootstrap_cluster.yml
+          - deploy_argocd.yml
+          - reconcile_gitops.yml
+      dry_run:
+        description: "Run Ansible in --check mode"
+        required: false
+        default: false
+        type: boolean
+  push:
+    branches:
+      - main
+    paths:
+      - "ansible/**"
+
+jobs:
+  ansible-gitops-deploy:
+    name: Deploy (${{ inputs.environment || 'staging' }})
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment || 'staging' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible and Kubernetes dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible-core kubernetes PyYAML
+
+      - name: Install Ansible Galaxy collections
+        run: |
+          ansible-galaxy collection install -r ansible/collections/requirements.yml
+
+      - name: Set up Helm
+        uses: azure/setup-helm@v4
+        with:
+          version: "v3.16.2"
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.31.2"
+
+      - name: Configure kubeconfig and SSH key
+        env:
+          KUBECONFIG_B64: ${{ secrets.KUBECONFIG_B64 }}
+          ANSIBLE_SSH_PRIVATE_KEY: ${{ secrets.ANSIBLE_SSH_PRIVATE_KEY }}
+        run: |
+          mkdir -p ~/.kube ~/.ssh
+          if [ -n "$KUBECONFIG_B64" ]; then
+            echo "$KUBECONFIG_B64" | base64 -d > ~/.kube/config
+            chmod 600 ~/.kube/config
+          fi
+          if [ -n "$ANSIBLE_SSH_PRIVATE_KEY" ]; then
+            echo "$ANSIBLE_SSH_PRIVATE_KEY" > ~/.ssh/id_ed25519
+            chmod 600 ~/.ssh/id_ed25519
+          fi
+
+      - name: Execute Ansible playbook
+        working-directory: ansible
+        env:
+          KUBECONFIG: ${{ env.HOME }}/.kube/config
+          GITOPS_REPO_SSH_KEY: ${{ secrets.GITOPS_REPO_SSH_KEY }}
+        run: |
+          TARGET_ENV="${{ inputs.environment || 'staging' }}"
+          TARGET_PLAYBOOK="${{ inputs.playbook || 'site.yml' }}"
+          CHECK_FLAG=""
+          if [ "${{ inputs.dry_run }}" = "true" ]; then
+            CHECK_FLAG="--check"
+          fi
+          ansible-playbook \
+            -i "inventories/${TARGET_ENV}/hosts.yml" \
+            "playbooks/${TARGET_PLAYBOOK}" \
+            ${CHECK_FLAG}

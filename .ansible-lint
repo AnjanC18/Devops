@@ -1,0 +1,11 @@
+---
+profile: production
+exclude_paths:
+  - .git/
+  - .github/
+  - gitops/
+  - ansible/.kube/
+
+warn_list:
+  - experimental
+  - yaml[line-length]

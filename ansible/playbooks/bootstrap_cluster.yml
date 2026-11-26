@@ -1,0 +1,9 @@
+---
+- name: Validate control node prerequisites and bootstrap Kubernetes cluster
+  hosts: all
+  gather_facts: true
+  roles:
+    - role: preflight
+      tags: [preflight]
+    - role: k3s_cluster
+      tags: [cluster, k3s]

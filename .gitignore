@@ -1,0 +1,20 @@
+# Ansible & Kubernetes artifacts
+*.retry
+*.log
+ansible/.kube/
+.kube/
+*.kubeconfig
+*.secret.yml
+*vault_pass*
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

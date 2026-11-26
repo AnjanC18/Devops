@@ -1,0 +1,7 @@
+---
+- name: Apply ArgoCD AppProject and Root GitOps Application
+  hosts: k8s_control_plane
+  gather_facts: false
+  roles:
+    - role: gitops_bootstrap
+      tags: [gitops, reconcile]

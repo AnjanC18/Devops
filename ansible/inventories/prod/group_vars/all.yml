@@ -1,0 +1,27 @@
+---
+env_name: prod
+bootstrap_k3s: true
+k3s_version: "v1.31.2+k3s1"
+k3s_cluster_cidr: "10.42.0.0/16"
+k3s_service_cidr: "10.43.0.0/16"
+kubeconfig_path: "/etc/rancher/k3s/k3s.yaml"
+
+# ArgoCD settings (HA enabled for production)
+argocd_namespace: argocd
+argocd_chart_version: "7.7.10"
+argocd_release_name: argocd
+argocd_server_service_type: ClusterIP
+argocd_ha_enabled: true
+argocd_insecure: false
+argocd_admin_rbac_default: "role:readonly"
+
+# GitOps repository settings (manual sync gate in prod)
+gitops_repo_url: "https://github.com/example-org/ansible-gitops-deployment.git"
+gitops_repo_revision: "main"
+gitops_repo_ssh_private_key: "{{ lookup('env', 'GITOPS_REPO_SSH_KEY') | default('', true) }}"
+gitops_app_project: "platform-{{ env_name }}"
+gitops_auto_sync: false
+gitops_self_heal: false
+gitops_prune: false
+gitops_apps_path: "gitops/bootstrap"
+argocd_root_app_manifest: "gitops/bootstrap/root-app-prod.yaml"

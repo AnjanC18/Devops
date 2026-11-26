@@ -1,0 +1,12 @@
+---
+argocd_namespace: argocd
+argocd_helm_repo_name: argo
+argocd_helm_repo_url: "https://argoproj.github.io/argo-helm"
+argocd_chart_name: "argo/argo-cd"
+argocd_chart_version: "7.7.10"
+argocd_release_name: argocd
+argocd_server_service_type: ClusterIP
+argocd_ha_enabled: false
+argocd_insecure: true
+argocd_admin_rbac_default: "role:readonly"
+argocd_wait_timeout: 300

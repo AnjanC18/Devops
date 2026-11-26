@@ -1,0 +1,24 @@
+---
+env_name: dev
+bootstrap_k3s: false
+kubeconfig_path: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
+
+# ArgoCD settings
+argocd_namespace: argocd
+argocd_chart_version: "7.7.10"
+argocd_release_name: argocd
+argocd_server_service_type: ClusterIP
+argocd_ha_enabled: false
+argocd_insecure: true
+argocd_admin_rbac_default: "role:readonly"
+
+# GitOps repository settings
+gitops_repo_url: "https://github.com/example-org/ansible-gitops-deployment.git"
+gitops_repo_revision: "main"
+gitops_repo_ssh_private_key: "{{ lookup('env', 'GITOPS_REPO_SSH_KEY') | default('', true) }}"
+gitops_app_project: "platform-{{ env_name }}"
+gitops_auto_sync: true
+gitops_self_heal: true
+gitops_prune: true
+gitops_apps_path: "gitops/bootstrap"
+argocd_root_app_manifest: "gitops/bootstrap/root-app-dev.yaml"

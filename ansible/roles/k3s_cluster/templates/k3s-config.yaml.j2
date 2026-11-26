@@ -1,0 +1,7 @@
+cluster-cidr: "{{ k3s_cluster_cidr }}"
+service-cidr: "{{ k3s_service_cidr }}"
+write-kubeconfig-mode: "0644"
+disable:
+  - traefik
+tls-san:
+  - "{{ ansible_host | default(inventory_hostname) }}"

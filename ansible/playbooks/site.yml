@@ -1,0 +1,9 @@
+---
+- name: Preflight validation and cluster bootstrap
+  ansible.builtin.import_playbook: bootstrap_cluster.yml
+
+- name: Deploy ArgoCD GitOps control plane
+  ansible.builtin.import_playbook: deploy_argocd.yml
+
+- name: Bootstrap ArgoCD AppProject and Root GitOps Application
+  ansible.builtin.import_playbook: reconcile_gitops.yml

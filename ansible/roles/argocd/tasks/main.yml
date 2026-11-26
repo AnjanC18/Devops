@@ -1,0 +1,64 @@
+---
+- name: Ensure ArgoCD namespace exists
+  kubernetes.core.k8s:
+    kubeconfig: "{{ effective_kubeconfig | default(kubeconfig_path) }}"
+    state: present
+    definition:
+      apiVersion: v1
+      kind: Namespace
+      metadata:
+        name: "{{ argocd_namespace }}"
+        labels:
+          app.kubernetes.io/managed-by: ansible
+          environment: "{{ env_name }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Add Argo Helm repository
+  kubernetes.core.helm_repository:
+    name: "{{ argocd_helm_repo_name }}"
+    repo_url: "{{ argocd_helm_repo_url }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Deploy or upgrade ArgoCD via Helm
+  kubernetes.core.helm:
+    kubeconfig: "{{ effective_kubeconfig | default(kubeconfig_path) }}"
+    name: "{{ argocd_release_name }}"
+    chart_ref: "{{ argocd_chart_name }}"
+    chart_version: "{{ argocd_chart_version }}"
+    release_namespace: "{{ argocd_namespace }}"
+    create_namespace: false
+    update_repo_cache: true
+    wait: true
+    wait_timeout: "{{ argocd_wait_timeout }}s"
+    values: "{{ lookup('template', 'argocd-values.yaml.j2') | from_yaml }}"
+  delegate_to: localhost
+  run_once: true
+
+- name: Configure private Git repository credentials secret when SSH key is provided
+  kubernetes.core.k8s:
+    kubeconfig: "{{ effective_kubeconfig | default(kubeconfig_path) }}"
+    state: present
+    definition: "{{ lookup('template', 'argocd-repo-secret.yaml.j2') | from_yaml }}"
+  delegate_to: localhost
+  run_once: true
+  no_log: true
+  when:
+    - gitops_repo_ssh_private_key is defined
+    - gitops_repo_ssh_private_key | length > 0
+
+- name: Wait for ArgoCD server deployment to become available
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ effective_kubeconfig | default(kubeconfig_path) }}"
+    kind: Deployment
+    namespace: "{{ argocd_namespace }}"
+    name: "{{ argocd_release_name }}-server"
+  delegate_to: localhost
+  run_once: true
+  register: argocd_server_status
+  until:
+    - argocd_server_status.resources | length > 0
+    - (argocd_server_status.resources[0].status.availableReplicas | default(0)) >= 1
+  retries: 20
+  delay: 10

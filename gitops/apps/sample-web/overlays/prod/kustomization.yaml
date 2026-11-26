@@ -1,0 +1,14 @@
+---
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sample-web-prod
+resources:
+  - ../../base
+patches:
+  - path: patch-deployment.yaml
+configMapGenerator:
+  - name: sample-web-config
+    behavior: merge
+    literals:
+      - ENVIRONMENT=prod
+      - APP_MESSAGE=Hello from Production GitOps!

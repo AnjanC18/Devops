@@ -1,0 +1,56 @@
+---
+name: CI - Validate Ansible and GitOps Manifests
+
+on:
+  pull_request:
+    branches: [main, staging]
+  push:
+    branches: [main, staging]
+
+jobs:
+  lint-and-validate:
+    name: Lint YAML, Ansible, and Kustomize
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Ansible, ansible-lint, and yamllint
+        run: |
+          python -m pip install --upgrade pip
+          pip install ansible-core ansible-lint yamllint kubernetes PyYAML
+
+      - name: Install Ansible Galaxy collections
+        run: |
+          ansible-galaxy collection install -r ansible/collections/requirements.yml
+
+      - name: Run yamllint
+        run: yamllint -c .yamllint.yml .
+
+      - name: Run Ansible syntax check
+        working-directory: ansible
+        run: |
+          ansible-playbook -i inventories/dev/hosts.yml playbooks/site.yml --syntax-check
+          ansible-playbook -i inventories/staging/hosts.yml playbooks/site.yml --syntax-check
+          ansible-playbook -i inventories/prod/hosts.yml playbooks/site.yml --syntax-check
+
+      - name: Run ansible-lint
+        working-directory: ansible
+        run: ansible-lint -c ../.ansible-lint playbooks/ roles/
+
+      - name: Set up kubectl
+        uses: azure/setup-kubectl@v4
+        with:
+          version: "v1.31.2"
+
+      - name: Validate Kustomize overlays
+        run: |
+          kubectl kustomize gitops/infrastructure/namespaces > /dev/null
+          kubectl kustomize gitops/apps/sample-web/overlays/dev > /dev/null
+          kubectl kustomize gitops/apps/sample-web/overlays/staging > /dev/null
+          kubectl kustomize gitops/apps/sample-web/overlays/prod > /dev/null

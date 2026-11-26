@@ -1,0 +1,8 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sample-web-config
+data:
+  APP_MESSAGE: "Hello from Ansible-Driven GitOps!"
+  ENVIRONMENT: "base"

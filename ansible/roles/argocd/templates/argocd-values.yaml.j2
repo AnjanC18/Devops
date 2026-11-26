@@ -1,0 +1,30 @@
+---
+global:
+  domain: "argocd.{{ env_name }}.local"
+
+configs:
+  params:
+    server.insecure: {{ argocd_insecure | bool | lower }}
+  rbac:
+    policy.default: "{{ argocd_admin_rbac_default }}"
+    policy.csv: |
+      g, platform-admins, role:admin
+
+controller:
+  replicas: {{ 2 if argocd_ha_enabled | bool else 1 }}
+  metrics:
+    enabled: true
+
+server:
+  replicas: {{ 2 if argocd_ha_enabled | bool else 1 }}
+  service:
+    type: "{{ argocd_server_service_type }}"
+
+repoServer:
+  replicas: {{ 2 if argocd_ha_enabled | bool else 1 }}
+
+applicationSet:
+  replicas: {{ 2 if argocd_ha_enabled | bool else 1 }}
+
+redis-ha:
+  enabled: {{ argocd_ha_enabled | bool | lower }}

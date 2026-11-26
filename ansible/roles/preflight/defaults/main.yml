@@ -1,0 +1,5 @@
+---
+required_local_binaries:
+  - kubectl
+  - helm
+kubeconfig_path: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
