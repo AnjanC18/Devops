@@ -13,12 +13,10 @@ spec:
   source:
     repoURL: https://github.com/AnjanC18/Devops.git
     targetRevision: main
-    path: gitops/infrastructure/namespaces
+    path: gitops/infrastructure/namespaces/prod
   destination:
     server: https://kubernetes.default.svc
-  syncPolicy:
-    syncOptions:
-      - CreateNamespace=true
+  syncPolicy: {}
 ---
 apiVersion: argoproj.io/v1alpha1
 kind: Application

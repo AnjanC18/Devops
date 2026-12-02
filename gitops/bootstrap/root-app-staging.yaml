@@ -12,8 +12,8 @@ spec:
   project: platform-staging
   source:
     repoURL: https://github.com/AnjanC18/Devops.git
-    targetRevision: staging
-    path: gitops/infrastructure/namespaces
+    targetRevision: main
+    path: gitops/infrastructure/namespaces/staging
   destination:
     server: https://kubernetes.default.svc
   syncPolicy:
@@ -34,7 +34,7 @@ spec:
   project: platform-staging
   source:
     repoURL: https://github.com/AnjanC18/Devops.git
-    targetRevision: staging
+    targetRevision: main
     path: gitops/apps/sample-web/overlays/staging
   destination:
     server: https://kubernetes.default.svc

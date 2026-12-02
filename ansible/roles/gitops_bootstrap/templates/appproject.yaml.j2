@@ -2,8 +2,8 @@
 apiVersion: argoproj.io/v1alpha1
 kind: AppProject
 metadata:
-  name: "{{ gitops_app_project }}"
-  namespace: "{{ argocd_namespace }}"
+  name: "{{ gitops_bootstrap_app_project }}"
+  namespace: "{{ gitops_bootstrap_argocd_namespace }}"
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:

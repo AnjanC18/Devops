@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smoke-test-config
+  namespace: gitops-smoke-test
+data:
+  TEST_PURPOSE: "auto-sync-and-prune-verification"
+  REVISION_MARKER: "v1"

@@ -1,7 +1,7 @@
 ---
 env_name: dev
-bootstrap_k3s: false
-kubeconfig_path: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
+k3s_cluster_bootstrap: false
+preflight_kubeconfig_path: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
 
 # ArgoCD settings
 argocd_namespace: argocd
@@ -16,9 +16,9 @@ argocd_admin_rbac_default: "role:readonly"
 gitops_repo_url: "https://github.com/AnjanC18/Devops.git"
 gitops_repo_revision: "main"
 gitops_repo_ssh_private_key: "{{ lookup('env', 'GITOPS_REPO_SSH_KEY') | default('', true) }}"
-gitops_app_project: "platform-{{ env_name }}"
-gitops_auto_sync: true
-gitops_self_heal: true
-gitops_prune: true
-gitops_apps_path: "gitops/bootstrap"
+gitops_bootstrap_app_project: "platform-{{ env_name }}"
+gitops_bootstrap_auto_sync: true
+gitops_bootstrap_self_heal: true
+gitops_bootstrap_prune: true
+gitops_bootstrap_apps_path: "gitops/bootstrap"
 argocd_root_app_manifest: "gitops/bootstrap/root-app-dev.yaml"

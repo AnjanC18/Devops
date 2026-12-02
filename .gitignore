@@ -1,4 +1,5 @@
 # Ansible & Kubernetes artifacts
+.ansible/
 *.retry
 *.log
 ansible/.kube/

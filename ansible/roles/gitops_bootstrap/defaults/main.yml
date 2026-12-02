@@ -1,7 +1,7 @@
 ---
-argocd_namespace: argocd
-gitops_app_project: "platform-{{ env_name }}"
-gitops_auto_sync: true
-gitops_self_heal: true
-gitops_prune: true
-gitops_apps_path: "gitops/bootstrap"
+gitops_bootstrap_argocd_namespace: "{{ argocd_namespace | default('argocd') }}"
+gitops_bootstrap_app_project: "platform-{{ env_name }}"
+gitops_bootstrap_auto_sync: true
+gitops_bootstrap_self_heal: true
+gitops_bootstrap_prune: true
+gitops_bootstrap_apps_path: "gitops/bootstrap"
