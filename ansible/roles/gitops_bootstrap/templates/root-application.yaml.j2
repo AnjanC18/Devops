@@ -3,29 +3,29 @@ apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:
   name: "root-{{ env_name }}"
-  namespace: "{{ argocd_namespace }}"
+  namespace: "{{ gitops_bootstrap_argocd_namespace }}"
   labels:
     environment: "{{ env_name }}"
     managed-by: ansible
   finalizers:
     - resources-finalizer.argocd.argoproj.io
 spec:
-  project: "{{ gitops_app_project }}"
+  project: "{{ gitops_bootstrap_app_project }}"
   source:
     repoURL: "{{ gitops_repo_url }}"
     targetRevision: "{{ gitops_repo_revision }}"
-    path: "{{ gitops_apps_path }}"
+    path: "{{ gitops_bootstrap_apps_path }}"
     directory:
       recurse: false
       include: "root-app-{{ env_name }}.yaml"
   destination:
     server: "https://kubernetes.default.svc"
-    namespace: "{{ argocd_namespace }}"
+    namespace: "{{ gitops_bootstrap_argocd_namespace }}"
   syncPolicy:
-{% if gitops_auto_sync | bool %}
+{% if gitops_bootstrap_auto_sync | bool %}
     automated:
-      prune: {{ gitops_prune | bool | lower }}
-      selfHeal: {{ gitops_self_heal | bool | lower }}
+      prune: {{ gitops_bootstrap_prune | bool | lower }}
+      selfHeal: {{ gitops_bootstrap_self_heal | bool | lower }}
 {% endif %}
     syncOptions:
       - CreateNamespace=true

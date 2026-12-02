@@ -1,5 +1,5 @@
 cluster-cidr: "{{ k3s_cluster_cidr }}"
-service-cidr: "{{ k3s_service_cidr }}"
+service-cidr: "{{ k3s_cluster_service_cidr }}"
 write-kubeconfig-mode: "0644"
 disable:
   - traefik

@@ -1,10 +1,10 @@
 ---
 env_name: staging
-bootstrap_k3s: true
-k3s_version: "v1.31.2+k3s1"
+k3s_cluster_bootstrap: true
+k3s_cluster_version: "v1.31.2+k3s1"
 k3s_cluster_cidr: "10.42.0.0/16"
-k3s_service_cidr: "10.43.0.0/16"
-kubeconfig_path: "/etc/rancher/k3s/k3s.yaml"
+k3s_cluster_service_cidr: "10.43.0.0/16"
+preflight_kubeconfig_path: "/etc/rancher/k3s/k3s.yaml"
 
 # ArgoCD settings
 argocd_namespace: argocd
@@ -15,13 +15,13 @@ argocd_ha_enabled: false
 argocd_insecure: false
 argocd_admin_rbac_default: "role:readonly"
 
-# GitOps repository settings
+# GitOps repository settings (uses main until a dedicated staging branch is created)
 gitops_repo_url: "https://github.com/AnjanC18/Devops.git"
-gitops_repo_revision: "staging"
+gitops_repo_revision: "main"
 gitops_repo_ssh_private_key: "{{ lookup('env', 'GITOPS_REPO_SSH_KEY') | default('', true) }}"
-gitops_app_project: "platform-{{ env_name }}"
-gitops_auto_sync: true
-gitops_self_heal: true
-gitops_prune: true
-gitops_apps_path: "gitops/bootstrap"
+gitops_bootstrap_app_project: "platform-{{ env_name }}"
+gitops_bootstrap_auto_sync: true
+gitops_bootstrap_self_heal: true
+gitops_bootstrap_prune: true
+gitops_bootstrap_apps_path: "gitops/bootstrap"
 argocd_root_app_manifest: "gitops/bootstrap/root-app-staging.yaml"

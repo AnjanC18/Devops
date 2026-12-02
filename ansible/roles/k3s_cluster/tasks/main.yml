@@ -5,11 +5,11 @@
     state: directory
     mode: "0755"
   become: true
-  when: bootstrap_k3s | bool
+  when: k3s_cluster_bootstrap | bool
 
 - name: Configure k3s server on control plane nodes
   when:
-    - bootstrap_k3s | bool
+    - k3s_cluster_bootstrap | bool
     - "'k8s_control_plane' in group_names"
   block:
     - name: Render k3s server configuration
@@ -22,48 +22,48 @@
 
     - name: Install k3s server if not already present
       ansible.builtin.shell:
-        cmd: "set -o pipefail && curl -sfL {{ k3s_install_url }} | INSTALL_K3S_VERSION={{ k3s_version }} sh -s - server"
+        cmd: "set -o pipefail && curl -sfL {{ k3s_cluster_install_url }} | INSTALL_K3S_VERSION={{ k3s_cluster_version }} sh -s - server"
         executable: /bin/bash
         creates: /usr/local/bin/k3s
       become: true
 
     - name: Wait for k3s node token file
       ansible.builtin.wait_for:
-        path: "{{ k3s_token_file }}"
+        path: "{{ k3s_cluster_token_file }}"
         timeout: 120
       become: true
 
     - name: Read k3s cluster join token
       ansible.builtin.slurp:
-        src: "{{ k3s_token_file }}"
+        src: "{{ k3s_cluster_token_file }}"
       become: true
-      register: k3s_node_token_raw
+      register: k3s_cluster_node_token_raw
 
     - name: Set k3s join facts for worker nodes
       ansible.builtin.set_fact:
-        k3s_join_token: "{{ k3s_node_token_raw.content | b64decode | trim }}"
-        k3s_server_url: "https://{{ ansible_host | default(inventory_hostname) }}:6443"
+        k3s_cluster_join_token: "{{ k3s_cluster_node_token_raw.content | b64decode | trim }}"
+        k3s_cluster_server_url: "https://{{ ansible_host | default(inventory_hostname) }}:6443"
 
 - name: Configure k3s agent on worker nodes
   when:
-    - bootstrap_k3s | bool
+    - k3s_cluster_bootstrap | bool
     - "'k8s_workers' in group_names"
   block:
     - name: Install k3s agent and join control plane
       ansible.builtin.shell:
         cmd: >-
           set -o pipefail &&
-          curl -sfL {{ k3s_install_url }} |
-          INSTALL_K3S_VERSION={{ k3s_version }}
-          K3S_URL={{ hostvars[groups['k8s_control_plane'][0]]['k3s_server_url'] }}
-          K3S_TOKEN={{ hostvars[groups['k8s_control_plane'][0]]['k3s_join_token'] }}
+          curl -sfL {{ k3s_cluster_install_url }} |
+          INSTALL_K3S_VERSION={{ k3s_cluster_version }}
+          K3S_URL={{ hostvars[groups['k8s_control_plane'][0]]['k3s_cluster_server_url'] }}
+          K3S_TOKEN={{ hostvars[groups['k8s_control_plane'][0]]['k3s_cluster_join_token'] }}
           sh -s - agent
         executable: /bin/bash
         creates: /usr/local/bin/k3s-agent
       become: true
 
 - name: Fetch and configure local kubeconfig when k3s is bootstrapped
-  when: bootstrap_k3s | bool
+  when: k3s_cluster_bootstrap | bool
   run_once: true
   block:
     - name: Fetch kubeconfig from primary control plane
@@ -83,15 +83,15 @@
 
 - name: Determine effective kubeconfig path on control node
   ansible.builtin.set_fact:
-    effective_kubeconfig: >-
+    k3s_cluster_effective_kubeconfig: >-
       {{ (playbook_dir + '/../.kube/' + env_name + '-kubeconfig.yaml')
-         if (bootstrap_k3s | bool)
-         else kubeconfig_path }}
+         if (k3s_cluster_bootstrap | bool)
+         else preflight_kubeconfig_path }}
   run_once: true
 
 - name: Verify Kubernetes cluster API reachability
   kubernetes.core.k8s_cluster_info:
-    kubeconfig: "{{ effective_kubeconfig }}"
+    kubeconfig: "{{ k3s_cluster_effective_kubeconfig }}"
   delegate_to: localhost
   run_once: true
-  register: cluster_info
+  register: k3s_cluster_info

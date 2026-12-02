@@ -13,7 +13,7 @@ spec:
   source:
     repoURL: https://github.com/AnjanC18/Devops.git
     targetRevision: main
-    path: gitops/infrastructure/namespaces
+    path: gitops/infrastructure/namespaces/dev
   destination:
     server: https://kubernetes.default.svc
   syncPolicy:

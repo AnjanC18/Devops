@@ -1,5 +1,5 @@
 ---
-required_local_binaries:
+preflight_required_local_binaries:
   - kubectl
   - helm
-kubeconfig_path: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
+preflight_kubeconfig_path: "{{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"

@@ -1,12 +1,25 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "${REPO_ROOT}"
+
+if [[ -d "${REPO_ROOT}/.venv/bin" && ":${PATH}:" != *":${REPO_ROOT}/.venv/bin:"* ]]; then
+  export PATH="${REPO_ROOT}/.venv/bin:${PATH}"
+fi
+
+export ANSIBLE_CONFIG="${REPO_ROOT}/ansible/ansible.cfg"
+
 echo "==> Validating Kustomize manifests..."
 for dir in \
   gitops/infrastructure/namespaces \
+  gitops/infrastructure/namespaces/dev \
+  gitops/infrastructure/namespaces/staging \
+  gitops/infrastructure/namespaces/prod \
   gitops/apps/sample-web/overlays/dev \
   gitops/apps/sample-web/overlays/staging \
-  gitops/apps/sample-web/overlays/prod; do
+  gitops/apps/sample-web/overlays/prod \
+  gitops/apps/gitops-smoke-test; do
   echo "  -> $dir"
   kubectl kustomize "$dir" > /dev/null
 done

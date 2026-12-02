@@ -2,7 +2,7 @@
 - name: Verify required local control-node CLI binaries are installed
   ansible.builtin.command:
     cmd: "which {{ item }}"
-  loop: "{{ required_local_binaries }}"
+  loop: "{{ preflight_required_local_binaries }}"
   delegate_to: localhost
   run_once: true
   changed_when: false
