@@ -1,9 +1,0 @@
----
-apiVersion: v1
-kind: ConfigMap
-metadata:
-  name: smoke-test-prunable
-  namespace: gitops-smoke-test
-data:
-  DISPOSABLE: "true"
-  NOTE: "Remove this file from kustomization.yaml and push to test ArgoCD pruning."
