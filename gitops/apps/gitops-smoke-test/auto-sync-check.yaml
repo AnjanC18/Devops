@@ -1,0 +1,9 @@
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smoke-test-autosync
+  namespace: gitops-smoke-test
+data:
+  AUTO_SYNC: "verified"
+  TEST_PHASE: "phase-5-auto-sync"
