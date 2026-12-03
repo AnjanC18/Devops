@@ -5,8 +5,6 @@ namespace: gitops-smoke-test
 resources:
   - namespace.yaml
   - configmap.yaml
-  - disposable-prune-check.yaml
-  - auto-sync-check.yaml
 labels:
   - includeSelectors: false
     pairs:
