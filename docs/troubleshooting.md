@@ -31,3 +31,7 @@
 ## 8. Known CI/CD workflow caveats (`cd-bootstrap.yml`)
 - `.github/workflows/cd-bootstrap.yml` uses `KUBECONFIG: ${{ env.HOME }}/.kube/config` (where `env.HOME` is unset unless explicitly defined in `env:`) and triggers `staging` deploys on pushes to `main` against placeholder IPs in `ansible/inventories/staging/hosts.yml`.
 - Standalone runs of `deploy_argocd.yml` or `reconcile_gitops.yml` for `staging`/`prod` fall back to `preflight_kubeconfig_path: "/etc/rancher/k3s/k3s.yaml"`, which only exists on the remote `k3s` control plane unless overridden with `KUBECONFIG`.
+
+## 9. `root-prod` shows `OutOfSync` while child `prod` apps are `Synced / Healthy`
+- **Cause**: `gitops/bootstrap/root-app-prod.yaml` declares `syncPolicy: {}` on `platform-namespaces-prod`, which the Kubernetes API server strips (`omitempty`) from the live `Application` resource, creating a benign field diff on `root-prod`.
+- **Note**: Both child Applications (`platform-namespaces-prod` and `sample-web-prod`) reconcile to `Synced / Healthy` once manually synced. Omitting `syncPolicy: {}` in `root-app-prod.yaml` resolves the diff.
