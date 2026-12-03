@@ -57,9 +57,7 @@ kubectl get application sample-web-dev -n argocd
 
 ## 4. Automatic Synchronization & Pruning Demonstration (`gitops-smoke-test`)
 
-A disposable, zero-pod test application is prepared at [gitops/apps/gitops-smoke-test/](../gitops/apps/gitops-smoke-test/kustomization.yaml) with an ArgoCD `Application` manifest at [argocd-app.yaml](../gitops/apps/gitops-smoke-test/argocd-app.yaml) (`automated: prune: true, selfHeal: true`).
-
-> **Prerequisite**: Push the updated `gitops/` manifests (including `gitops/apps/gitops-smoke-test/`, per-env `gitops/infrastructure/namespaces/`, and `gitops/bootstrap/root-app-*.yaml`) to `origin/main` first so ArgoCD can fetch them from GitHub.
+A disposable, zero-pod test application is located at [gitops/apps/gitops-smoke-test/](../gitops/apps/gitops-smoke-test/kustomization.yaml) with an ArgoCD `Application` manifest at [argocd-app.yaml](../gitops/apps/gitops-smoke-test/argocd-app.yaml) (`automated: prune: true, selfHeal: true`).
 
 ### Step A — Initial Sync Verification
 ```bash
@@ -67,24 +65,25 @@ kubectl apply -f gitops/apps/gitops-smoke-test/argocd-app.yaml
 kubectl get application gitops-smoke-test -n argocd
 kubectl get cm -n gitops-smoke-test
 ```
-Expected: Both `smoke-test-config` and `smoke-test-prunable` appear in namespace `gitops-smoke-test`, and `gitops-smoke-test` shows `Synced` / `Healthy`.
 
 ### Step B — Auto-Sync Test (Git Change -> Cluster Update)
-1. Update `REVISION_MARKER: "v2"` in `gitops/apps/gitops-smoke-test/configmap.yaml`.
+1. Add a harmless disposable ConfigMap manifest (e.g., `auto-sync-check.yaml` defining `smoke-test-autosync`) and list it under `resources:` in `gitops/apps/gitops-smoke-test/kustomization.yaml`.
 2. Run `make validate`, commit, and push to `origin/main`.
-3. Verify ArgoCD automatically syncs the updated ConfigMap:
+3. Verify ArgoCD automatically syncs the new revision and creates the ConfigMap:
    ```bash
-   kubectl get cm smoke-test-config -n gitops-smoke-test -o jsonpath='{.data}' && echo
+   kubectl get application gitops-smoke-test -n argocd -o wide
+   kubectl get cm smoke-test-autosync -n gitops-smoke-test -o jsonpath='{.data}' && echo
    ```
+   *(Verified on revision `5249634892ad139a14cf9588f22e0a6d09840059`: `gitops-smoke-test` reached `Synced`/`Healthy` and created `smoke-test-autosync`.)*
 
 ### Step C — Pruning Test (`prune: true`)
-1. Remove `- disposable-prune-check.yaml` from `gitops/apps/gitops-smoke-test/kustomization.yaml`.
+1. Remove the disposable ConfigMap manifest from `gitops/apps/gitops-smoke-test/kustomization.yaml` (and delete the file).
 2. Run `make validate`, commit, and push to `origin/main`.
-3. Verify ArgoCD automatically deletes `smoke-test-prunable` from `gitops-smoke-test`:
+3. Verify ArgoCD automatically prunes the deleted ConfigMap from `gitops-smoke-test`:
    ```bash
    kubectl get cm -n gitops-smoke-test
    ```
-   Expected: `smoke-test-prunable` is pruned while `smoke-test-config` remains `Synced` / `Healthy`.
+   *(Verified on revision `bb8ca85ea6a1c8522024e40efad9ab75258dcc5a`: `gitops-smoke-test` reached `Synced`/`Healthy`, reporting `pruned` for the removed ConfigMaps while leaving `smoke-test-config` intact.)*
 
 ### Step D — Cleanup
 ```bash
@@ -115,13 +114,15 @@ for f in gitops/bootstrap/root-app-*.yaml gitops/apps/gitops-smoke-test/argocd-a
 done
 ```
 
-## 6. Verified vs. Pending Test Status
+## 6. Verified Test Status
 
-| Check / Test | Status | Notes |
+| Check / Test | Status | Verified Details |
 | :--- | :--- | :--- |
 | `make validate` (Kustomize, `yamllint`, Ansible syntax, `ansible-lint`) | **Passed** | `0` failures, `0` warnings (`production` profile) |
 | Server-side dry-runs (namespaces, overlays, smoke-test, ArgoCD apps) | **Passed** | Verified against live Minikube API server |
-| `make deploy-minikube ENV=dev` & `sample-web-dev` HTTP `200` | **Passed** | `root-dev`, `platform-namespaces-dev`, `sample-web-dev` `Synced`/`Healthy` |
+| `make deploy-minikube ENV=dev` & `sample-web-dev` HTTP `200` | **Passed** | `1/1 Running`, `root-dev`, `platform-namespaces-dev`, `sample-web-dev` `Synced`/`Healthy` |
+| `make deploy-minikube ENV=staging` & `sample-web-staging` HTTP `200` | **Passed** | `2/2 Running`, `root-staging`, `platform-namespaces-staging`, `sample-web-staging` `Synced`/`Healthy` |
+| `make deploy-minikube ENV=prod` + manual sync & `sample-web-prod` HTTP `200` | **Passed** | `3/3 Running`, `platform-namespaces-prod` & `sample-web-prod` `Synced`/`Healthy` (`root-prod` `Healthy`, shows `OutOfSync` on empty `syncPolicy: {}` diff) |
 | Live Self-Healing (`sample-web-dev` scale `1 -> 2 -> 1`) | **Passed** | Auto-reverted by ArgoCD in ~2s |
-| `staging` & `prod` live ArgoCD deployment on Minikube | **Pending** | Blocked until updated local manifests are pushed to `origin/main` |
-| Git-driven Auto-Sync & Pruning (`gitops-smoke-test`) | **Pending** | Blocked until pushed to `origin/main` and reconciled by ArgoCD |
+| Git-driven Auto-Sync (`gitops-smoke-test` rev `5249634`) | **Passed** | `smoke-test-autosync` ConfigMap auto-synced from GitHub commit |
+| Git-driven Pruning (`gitops-smoke-test` rev `bb8ca85`) | **Passed** | `smoke-test-autosync` & `smoke-test-prunable` pruned upon removal from Git |

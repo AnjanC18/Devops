@@ -104,8 +104,10 @@ make bootstrap ENV=staging
 
 ## Verification Status
 
-- **Completed & Verified**: `make validate`, Kubernetes server-side dry-runs across all overlays and ArgoCD `Application` manifests, Minikube non-HA ArgoCD installation (`v2.13.2`), `dev` GitOps sync (`sample-web-dev` `Synced`/`Healthy`, `HTTP 200`), and live ArgoCD self-healing (`1 -> 2 -> 1` replica revert).
-- **Pending Remote Push**: Live `staging` and `prod` ArgoCD reconciliations from `origin/main` and live Git-triggered auto-sync/pruning tests with `gitops-smoke-test` (awaiting authorized GitHub push).
+- **Completed & Verified**:
+  - `make validate` (`0` failures, `0` warnings) and Kubernetes server-side dry-runs across all overlays, namespaces, and ArgoCD `Application` manifests.
+  - Minikube non-HA ArgoCD (`argo-cd-7.7.10` / `v2.13.2`) and independent `dev` (`1/1`, auto-sync), `staging` (`2/2`, auto-sync), and `prod` (`3/3`, manual sync gate) deployments — all serving `HTTP 200 OK`.
+  - Live self-healing (`sample-web-dev` `1 -> 2 -> 1`), Git-driven automatic synchronization (`5249634`), and Git-driven pruning (`bb8ca85`) verified via ArgoCD.
 
 ## GitHub Actions Secrets (for `cd-bootstrap.yml`)
 Configure these repository/environment secrets in GitHub:
