@@ -1,7 +1,7 @@
 ENV ?= dev
 PLAYBOOK ?= site.yml
 
-.PHONY: collections lint validate bootstrap deploy-argocd reconcile kustomize-diff deploy-minikube deploy-minikube-all
+.PHONY: verify promote verify-minikube promote-minikube collections lint validate bootstrap deploy-argocd reconcile kustomize-diff deploy-minikube deploy-minikube-all
 
 collections:
 	ansible-galaxy collection install -r ansible/collections/requirements.yml
@@ -15,6 +15,20 @@ validate:
 
 bootstrap:
 	cd ansible && ansible-playbook -i inventories/$(ENV)/hosts.yml playbooks/$(PLAYBOOK)
+
+MINIKUBE_ARGS = -i inventories/dev/hosts.yml --skip-tags k3s -e "@inventories/$(ENV)/group_vars/all.yml" -e "k3s_cluster_bootstrap=false" -e "argocd_ha_enabled=false" -e "argocd_insecure=true" -e "preflight_kubeconfig_path={{ lookup('env', 'KUBECONFIG') | default('~/.kube/config', true) }}"
+
+verify:
+	cd ansible && ansible-playbook -i inventories/$(ENV)/hosts.yml playbooks/verify_gitops.yml
+
+promote:
+	cd ansible && ansible-playbook -i inventories/$(ENV)/hosts.yml playbooks/promote.yml
+
+verify-minikube:
+	cd ansible && PATH="$(CURDIR)/.venv/bin:$$PATH" ANSIBLE_CONFIG="$(CURDIR)/ansible/ansible.cfg" ansible-playbook $(MINIKUBE_ARGS) playbooks/verify_gitops.yml
+
+promote-minikube:
+	cd ansible && PATH="$(CURDIR)/.venv/bin:$$PATH" ANSIBLE_CONFIG="$(CURDIR)/ansible/ansible.cfg" ansible-playbook $(MINIKUBE_ARGS) playbooks/promote.yml
 
 deploy-minikube:
 	@test "$$(kubectl config current-context)" = "minikube" || { echo "Error: current kubectl context must be 'minikube'" >&2; exit 1; }

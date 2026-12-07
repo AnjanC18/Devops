@@ -1,0 +1,11 @@
+---
+- name: Reconcile each ArgoCD Application in order
+  ansible.builtin.include_tasks: application.yml
+  loop: "{{ gitops_verify_applications }}"
+  loop_control:
+    loop_var: gitops_verify_app
+
+- name: Summarise GitOps state
+  ansible.builtin.debug:
+    msg: "{{ gitops_verify_summary | default([]) }}"
+  run_once: true

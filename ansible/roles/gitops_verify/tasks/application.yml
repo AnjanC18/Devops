@@ -1,0 +1,60 @@
+---
+- name: "Wait until the Application exists: {{ gitops_verify_app }}"
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ gitops_verify_kubeconfig }}"
+    api_version: argoproj.io/v1alpha1
+    kind: Application
+    namespace: "{{ gitops_verify_argocd_namespace }}"
+    name: "{{ gitops_verify_app }}"
+  delegate_to: localhost
+  run_once: true
+  register: gitops_verify_found
+  until: gitops_verify_found.resources | length > 0
+  retries: "{{ gitops_verify_retries }}"
+  delay: "{{ gitops_verify_delay }}"
+
+- name: Trigger ArgoCD sync (promotion) for {{ gitops_verify_app }}
+  kubernetes.core.k8s:
+    kubeconfig: "{{ gitops_verify_kubeconfig }}"
+    api_version: argoproj.io/v1alpha1
+    kind: Application
+    namespace: "{{ gitops_verify_argocd_namespace }}"
+    name: "{{ gitops_verify_app }}"
+    state: patched
+    definition:
+      operation:
+        initiatedBy:
+          username: ansible
+        sync:
+          revision: "{{ gitops_repo_revision | default('main') }}"
+          syncOptions:
+            - CreateNamespace=true
+  delegate_to: localhost
+  run_once: true
+  when: gitops_verify_trigger_sync | bool
+
+- name: "Wait until Synced and Healthy: {{ gitops_verify_app }}"
+  kubernetes.core.k8s_info:
+    kubeconfig: "{{ gitops_verify_kubeconfig }}"
+    api_version: argoproj.io/v1alpha1
+    kind: Application
+    namespace: "{{ gitops_verify_argocd_namespace }}"
+    name: "{{ gitops_verify_app }}"
+  delegate_to: localhost
+  run_once: true
+  register: gitops_verify_state
+  until:
+    - gitops_verify_state.resources | length > 0
+    - gitops_verify_state.resources[0].status.sync.status | default('') == 'Synced'
+    - gitops_verify_state.resources[0].status.health.status | default('') == 'Healthy'
+  retries: "{{ gitops_verify_retries }}"
+  delay: "{{ gitops_verify_delay }}"
+
+- name: Record result for {{ gitops_verify_app }}
+  ansible.builtin.set_fact:
+    gitops_verify_summary: >-
+      {{ (gitops_verify_summary | default([])) + [gitops_verify_app ~ ': '
+      ~ gitops_verify_state.resources[0].status.sync.status ~ ' / '
+      ~ gitops_verify_state.resources[0].status.health.status
+      ~ ' @ ' ~ (gitops_verify_state.resources[0].status.sync.revision | default('?'))[:7]] }}
+  run_once: true

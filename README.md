@@ -57,6 +57,7 @@ flowchart TD
 
 - [Architecture Overview & Diagrams](docs/architecture.md)
 - [Deployment & Configuration Guide](docs/deployment-guide.md)
+- [**Demo Runbook (start here for the presentation)**](docs/demo-runbook.md)
 - [Testing & Faculty Demonstration Guide](docs/testing-and-demo.md)
 - [Troubleshooting Guide](docs/troubleshooting.md)
 
@@ -95,6 +96,15 @@ Access the ArgoCD UI locally:
 kubectl port-forward svc/argocd-server -n argocd 8080:80
 kubectl -n argocd get secret argocd-initial-admin-secret -o jsonpath='{.data.password}' | base64 -d && echo
 ```
+
+### 3b. Verify and Promote with Ansible
+```bash
+make verify-minikube ENV=dev      # asserts root/namespaces/app Applications are Synced + Healthy
+make promote-minikube ENV=prod    # Ansible triggers the manual ArgoCD sync gate for prod
+```
+(`make verify` / `make promote` do the same against `staging`/`prod` k3s inventories.)
+
+> Ansible requires Linux/macOS (or WSL on Windows).
 
 ### 4. Bootstrap Staging or Production (`k3s` + ArgoCD)
 Update node IPs in `ansible/inventories/staging/hosts.yml` (or `prod/hosts.yml`), then run:

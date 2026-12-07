@@ -1,0 +1,7 @@
+---
+- name: Verify ArgoCD Applications are Synced and Healthy
+  hosts: k8s_control_plane
+  gather_facts: false
+  roles:
+    - role: gitops_verify
+      tags: [verify]

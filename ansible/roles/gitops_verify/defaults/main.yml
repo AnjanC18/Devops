@@ -1,0 +1,12 @@
+---
+# Applications Ansible checks (and optionally syncs), in dependency order.
+gitops_verify_applications:
+  - "root-{{ env_name }}"
+  - "platform-namespaces-{{ env_name }}"
+  - "sample-web-{{ env_name }}"
+gitops_verify_argocd_namespace: "{{ argocd_namespace | default('argocd') }}"
+gitops_verify_kubeconfig: "{{ k3s_cluster_effective_kubeconfig | default(preflight_kubeconfig_path) }}"
+# When true, Ansible triggers an ArgoCD sync (promotion) for each application.
+gitops_verify_trigger_sync: false
+gitops_verify_retries: 30
+gitops_verify_delay: 10
