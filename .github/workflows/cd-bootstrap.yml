@@ -2,6 +2,8 @@
 name: CD - Ansible GitOps Bootstrap & Reconcile
 
 on:
+  # Manual only: staging/prod inventories point at real SSH hosts, which a push must not try to reach.
+  # Pushes are covered by ci-validate.yml (lint, syntax-check, kustomize).
   workflow_dispatch:
     inputs:
       environment:
@@ -27,11 +29,6 @@ on:
         required: false
         default: false
         type: boolean
-  push:
-    branches:
-      - main
-    paths:
-      - "ansible/**"
 
 jobs:
   ansible-gitops-deploy:
